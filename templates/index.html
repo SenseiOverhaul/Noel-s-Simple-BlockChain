@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Noel's Simple Blockchain</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap");
+      body {
+        font-family: "Inter", sans-serif;
+        background-color: #f3f4f6;
+      }
+    </style>
+  </head>
+  <body class="bg-gray-100 text-gray-800 p-8">
+    <div class="container mx-auto p-6 bg-white rounded-xl shadow-lg">
+      <h1 class="text-4xl font-bold text-center text-indigo-700 mb-8">
+        Noel's BlockChain
+      </h1>
+
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+      
+        <div class="bg-indigo-50 p-6 rounded-lg shadow-md">
+          <h2 class="text-2xl font-semibold text-indigo-600 mb-4">
+            New Transaction
+          </h2>
+          <form id="transaction-form" class="space-y-4">
+            <div>
+              <label
+                for="sender"
+                class="block text-sm font-medium text-gray-700"
+                >Sender Address</label
+              >
+              <input
+                type="text"
+                id="sender"
+                name="sender"
+                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                placeholder="e.g., Alice"
+              />
+            </div>
+            <div>
+              <label
+                for="recipient"
+                class="block text-sm font-medium text-gray-700"
+                >Recipient Address</label
+              >
+              <input
+                type="text"
+                id="recipient"
+                name="recipient"
+                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                placeholder="e.g., Bob"
+              />
+            </div>
+            <div>
+              <label
+                for="amount"
+                class="block text-sm font-medium text-gray-700"
+                >Amount</label
+              >
+              <input
+                type="number"
+                id="amount"
+                name="amount"
+                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                placeholder="e.g., 50"
+              />
+            </div>
+            <button
+              type="submit"
+              class="w-full py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 transition duration-150 ease-in-out"
+            >
+              Add Transaction
+            </button>
+          </form>
+        </div>
+
+        <!-- Mine Block Section -->
+        <div
+          class="bg-indigo-50 p-6 rounded-lg shadow-md flex flex-col justify-between"
+        >
+          <h2 class="text-2xl font-semibold text-indigo-600 mb-4">
+            Mine a New Block
+          </h2>
+          <p class="text-gray-600 mb-4">
+            Mining a block adds all pending transactions to the blockchain. This
+            process requires "Proof of Work".
+          </p>
+          <button
+            onclick="mineBlock()"
+            class="w-full py-3 px-6 border border-transparent rounded-md shadow-sm text-base font-medium text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition duration-150 ease-in-out"
+          >
+            Mine New Block
+          </button>
+        </div>
+      </div>
+
+      <!-- Blockchain Display -->
+      <div id="blockchain-container">
+        <h2 class="text-2xl font-semibold text-center text-gray-800 mb-4">
+          Current Blockchain
+        </h2>
+        <!-- Blocks will be rendered here by JavaScript -->
+      </div>
+    </div>
+
+    <script>
+      document.addEventListener("DOMContentLoaded", () => {
+        fetchChain();
+      });
+
+      async function fetchChain() {
+        const response = await fetch("/chain");
+        const data = await response.json();
+        renderBlockchain(data.chain);
+      }
+
+      async function addTransaction(event) {
+        event.preventDefault();
+        const sender = document.getElementById("sender").value;
+        const recipient = document.getElementById("recipient").value;
+        const amount = document.getElementById("amount").value;
+
+        if (!sender || !recipient || !amount) {
+          alert("Please fill in all transaction fields.");
+          return;
+        }
+
+        const response = await fetch("/transactions/new", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ sender, recipient, amount }),
+        });
+
+        if (response.ok) {
+          alert("Transaction added successfully!");
+          document.getElementById("transaction-form").reset();
+        } else {
+          alert("Failed to add transaction.");
+        }
+      }
+
+      async function mineBlock() {
+        const mineButton = document.querySelector(
+          'button[onclick="mineBlock()"]'
+        );
+        mineButton.disabled = true;
+        mineButton.textContent = "Mining...";
+
+        const response = await fetch("/mine");
+        const data = await response.json();
+
+        if (response.ok) {
+          alert("Block mined successfully!");
+          fetchChain(); // Refresh the display
+        } else {
+          alert("Mining failed.");
+        }
+        mineButton.disabled = false;
+        mineButton.textContent = "Mine New Block";
+      }
+
+      function renderBlockchain(chain) {
+        const container = document.getElementById("blockchain-container");
+        container.innerHTML = ""; // Clear previous content
+
+        chain.forEach((block) => {
+          const blockDiv = document.createElement("div");
+          blockDiv.className = "bg-gray-200 p-4 rounded-lg shadow-inner mb-4";
+
+          blockDiv.innerHTML = `
+                    <div class="flex items-center mb-2">
+                        <span class="text-lg font-bold text-gray-700">Block #${
+                          block.index
+                        }</span>
+                        <span class="ml-auto text-sm text-gray-500">Timestamp: ${new Date(
+                          block.timestamp * 1000
+                        ).toLocaleString()}</span>
+                    </div>
+                    <div class="mb-2">
+                        <span class="font-semibold text-gray-600">Proof:</span> <code class="bg-gray-300 p-1 rounded text-sm">${
+                          block.proof
+                        }</code>
+                    </div>
+                    <div class="mb-2">
+                        <span class="font-semibold text-gray-600">Hash:</span> <code class="bg-gray-300 p-1 rounded text-sm break-all">${
+                          block.hash
+                        }</code>
+                    </div>
+                    <div class="mb-2">
+                        <span class="font-semibold text-gray-600">Previous Hash:</span> <code class="bg-gray-300 p-1 rounded text-sm break-all">${
+                          block.previous_hash
+                        }</code>
+                    </div>
+                    <div class="mt-4">
+                        <h4 class="font-semibold text-gray-600 mb-2">Transactions:</h4>
+                        <ul class="list-disc pl-5 space-y-1 text-sm">
+                            ${block.transactions
+                              .map(
+                                (tx) => `
+                                <li>
+                                    <span class="font-medium">${tx.sender}</span> sends <span class="font-medium">${tx.amount}</span> to <span class="font-medium">${tx.recipient}</span>
+                                </li>
+                            `
+                              )
+                              .join("")}
+                        </ul>
+                    </div>
+                `;
+          container.appendChild(blockDiv);
+        });
+      }
+
+      // Attach event listeners
+      document
+        .getElementById("transaction-form")
+        .addEventListener("submit", addTransaction);
+    </script>
+  </body>
+</html>
